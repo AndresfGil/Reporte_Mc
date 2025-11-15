@@ -1,0 +1,35 @@
+package co.com.reporte.kafka.consumer.config;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
+import org.springframework.boot.ssl.SslBundles;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.core.reactive.ReactiveKafkaConsumerTemplate;
+import reactor.kafka.receiver.ReceiverOptions;
+
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.Collections;
+
+@Configuration
+public class KafkaConfig {
+
+    @Bean("kafkaReceiverOptions")
+    public ReceiverOptions<String, String> kafkaReceiverOptions(
+            @Value(value = "${adapters.kafka.consumer.topic}") String topic,
+            KafkaProperties kafkaProperties,
+            SslBundles sslBundles) throws UnknownHostException {
+        // Set id based on hostname, customize here another properties
+        kafkaProperties.setClientId(InetAddress.getLocalHost().getHostName());
+        ReceiverOptions<String, String> basicReceiverOptions =
+                ReceiverOptions.create(kafkaProperties.buildConsumerProperties(sslBundles));
+        return basicReceiverOptions.subscription(Collections.singletonList(topic));
+    }
+
+    @Bean("reactiveKafkaConsumerTemplate")
+    public ReactiveKafkaConsumerTemplate<String, String> reactiveKafkaConsumerTemplate(
+            @org.springframework.beans.factory.annotation.Qualifier("kafkaReceiverOptions") ReceiverOptions<String, String> kafkaReceiverOptions) {
+        return new ReactiveKafkaConsumerTemplate<>(kafkaReceiverOptions);
+    }
+}
